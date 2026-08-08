@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MemeDrop</title>
+<meta name="theme-color" content="#0B0D11">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MemeDrop">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* ─── Jetons ────────────────────────────────────────────────────────────── */
+:root {
+  --void:      #0B0D11;
+  --slate:     #14181F;
+  --raised:    #1B2029;
+  --edge:      #262E3B;
+  --edge-lit:  #3D4757;
+  --dim:       #7C8798;
+  --ink:       #E9EDF4;
+  --drop:      #5B5BD6;
+  --drop-lit:  #8B8BE8;
+  --stop:      #E5484D;
+  --ok:        #46A758;
+
+  --display: 'Space Grotesk', system-ui, sans-serif;
+  --body:    'Inter', system-ui, -apple-system, sans-serif;
+  --mono:    'JetBrains Mono', ui-monospace, monospace;
+
+  --r-sm: 8px;
+  --r:    14px;
+  --r-lg: 20px;
+  --gap:  18px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-x: hidden;
+  /* Radial discret : la lumiere vient de l'ecran, au centre. */
+  background-image: radial-gradient(120% 60% at 50% 22%, #161C27 0%, var(--void) 62%);
+  background-attachment: fixed;
+}
+
+.shell {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding:
+    calc(env(safe-area-inset-top) + 14px)
+    calc(env(safe-area-inset-right) + 18px)
+    calc(env(safe-area-inset-bottom) + 22px)
+    calc(env(safe-area-inset-left) + 18px);
+}
+
+/* ─── Intitules ─────────────────────────────────────────────────────────── */
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* ─── En-tete ───────────────────────────────────────────────────────────── */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+
+.wordmark {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.14em;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.wordmark i {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--drop);
+  box-shadow: 0 0 12px var(--drop);
+  font-style: normal;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--slate);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  padding: 5px 13px 5px 5px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .18s;
+}
+.who:hover, .who:focus-visible { border-color: var(--edge-lit); }
+
+.who .pic {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--drop);
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  flex: none;
+}
+
+/* ─── L'ECRAN : element signature ───────────────────────────────────────── */
+.stage { margin-bottom: 26px; }
+
+.stage-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 11px;
+}
+
+.monitor {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #05070A;
+  border: 1px solid var(--edge-lit);
+  border-radius: var(--r);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: hidden;
+  transition: box-shadow .5s, border-color .5s;
+}
+
+/* Le halo s'allume quand un meme est pret : l'ecran diffuse sa lumiere. */
+.monitor.lit {
+  border-color: #55607A;
+  box-shadow:
+    0 0 0 1px rgba(139,139,232,.14),
+    0 22px 60px -22px rgba(91,91,214,.55),
+    inset 0 0 90px -30px rgba(139,139,232,.30);
+}
+
+.stand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.stand::before {
+  content: '';
+  width: 86px; height: 7px;
+  background: var(--edge);
+  border-radius: 0 0 5px 5px;
+}
+.stand::after {
+  content: '';
+  width: 150px; height: 4px;
+  margin-top: 5px;
+  background: var(--edge);
+  border-radius: 3px;
+}
+
+.empty {
+  text-align: center;
+  color: var(--dim);
+  font-size: 13px;
+  max-width: 210px;
+}
+.empty b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+
+/* Le contenu affiche, a l'echelle qu'il occupera vraiment.
+   Le media absorbe la hauteur restante pour que le bandeau, dont la
+   legende peut passer sur deux lignes, ne soit jamais rogne. */
+.landed {
+  position: absolute;
+  inset: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+/* flex-basis a zero : le media prend exactement la place qui reste apres le
+   bandeau, ce qui lui donne une hauteur definie. Sans ca, une video portrait
+   impose sa hauteur naturelle et deborde du moniteur. */
+.landed-media {
+  width: 58%;
+  flex: 1 1 0;
+  min-height: 0;
+  /* Fond transparent : une image panoramique ou portrait flotte sur le noir
+     de l'ecran, comme elle le fera vraiment, au lieu d'etre encadree de
+     bandes grises. */
+  background: transparent;
+}
+.landed-media img, .landed-media video {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  border-radius: var(--r-sm);
+  display: block;
+}
+
+.badge { width: 58%; flex: none; }
+
+/* Bandeau expediteur : repris trait pour trait de overlay.py */
+.badge {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  background: rgba(12,14,18,.88);
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 9px;
+  padding: 6px 9px;
+}
+.badge .pic {
+  width: 21px; height: 21px;
+  border-radius: 50%;
+  background: var(--drop);
+  object-fit: cover;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+}
+.badge .who-name { font-size: 11px; font-weight: 600; color: #fff; line-height: 1.25; }
+.badge .who-said {
+  font-size: 11px;
+  color: #C8D0DA;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* L'animation de chute : le seul moment orchestre de la page */
+@keyframes fall {
+  0%   { transform: translateY(-46px) scale(.94); opacity: 0; }
+  62%  { transform: translateY(4px)  scale(1.01); opacity: 1; }
+  100% { transform: translateY(0)    scale(1);    opacity: 1; }
+}
+.landed.falling { animation: fall .52s cubic-bezier(.22,1.1,.36,1) both; }
+
+@keyframes flash {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(139,139,232,.14), 0 22px 60px -22px rgba(91,91,214,.55); }
+  30%      { box-shadow: 0 0 0 1px rgba(139,139,232,.5), 0 26px 90px -14px rgba(139,139,232,.85); }
+}
+.monitor.flashing { animation: flash .75s ease-out; }
+
+/* ─── Champs ────────────────────────────────────────────────────────────── */
+.field {
+  width: 100%;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  padding: 14px;
+  transition: border-color .18s;
+}
+.field::placeholder { color: var(--dim); }
+.field:focus { outline: none; border-color: var(--drop); }
+
+.count {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+  text-align: right;
+  margin-top: 6px;
+}
+
+/* ─── Sources ───────────────────────────────────────────────────────────── */
+.sources {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: var(--gap) 0;
+}
+
+.source {
+  background: var(--slate);
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  padding: 16px 8px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: border-color .18s, background .18s, transform .1s;
+}
+.source:hover, .source:focus-visible { border-color: var(--edge-lit); background: var(--raised); }
+.source:active { transform: scale(.97); }
+.source svg { width: 21px; height: 21px; stroke: var(--drop-lit); fill: none; stroke-width: 1.7; }
+
+/* ─── Bouton principal ──────────────────────────────────────────────────── */
+.send {
+  width: 100%;
+  background: var(--drop);
+  color: #fff;
+  border: none;
+  border-radius: var(--r);
+  padding: 19px;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background .18s, transform .1s, opacity .18s;
+  box-shadow: 0 14px 34px -16px var(--drop);
+}
+.send:hover:not(:disabled), .send:focus-visible:not(:disabled) { background: var(--drop-lit); }
+.send:active:not(:disabled) { transform: scale(.985); }
+.send:disabled { opacity: .32; cursor: default; box-shadow: none; }
+
+/* ─── Favoris ───────────────────────────────────────────────────────────── */
+.favs { margin-top: 30px; position: relative; }
+.favs::after {
+  content: '';
+  position: absolute;
+  right: 0; bottom: 6px;
+  width: 34px; height: 78px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--void));
+}
+.favs-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 11px; }
+
+.fav-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 78px;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+.fav-strip::-webkit-scrollbar { display: none; }
+
+.fav {
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+  background: var(--slate);
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  transition: border-color .18s;
+}
+.fav:hover, .fav:focus-visible { border-color: var(--drop); }
+.fav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fav .kind {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  color: var(--drop-lit);
+}
+
+/* ─── Panneau reglages ──────────────────────────────────────────────────── */
+.scrim {
+  position: fixed; inset: 0;
+  background: rgba(4,6,9,.72);
+  backdrop-filter: blur(3px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .26s;
+  z-index: 40;
+}
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--slate);
+  border: 1px solid var(--edge);
+  border-bottom: none;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  padding: 10px 20px calc(env(safe-area-inset-bottom) + 26px);
+  transform: translateY(101%);
+  transition: transform .32s cubic-bezier(.3,.9,.3,1);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.sheet.open { transform: translateY(0); }
+
+.grip {
+  width: 38px; height: 4px;
+  background: var(--edge-lit);
+  border-radius: 2px;
+  margin: 0 auto 20px;
+}
+
+.row { display: flex; align-items: center; gap: 14px; }
+.stack { display: flex; flex-direction: column; gap: 9px; }
+.block { margin-bottom: 24px; }
+.block > .eyebrow { display: block; margin-bottom: 10px; }
+
+.avatar-big {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  flex: none;
+}
+
+.mini {
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  padding: 11px 15px;
+  font-family: var(--body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color .18s, background .18s;
+}
+.mini:hover, .mini:focus-visible { border-color: var(--edge-lit); }
+.mini.accent { background: var(--drop); border-color: var(--drop); color: #fff; }
+.mini.accent:hover { background: var(--drop-lit); }
+.mini.quiet { background: none; border: none; color: var(--dim); padding: 6px 0; }
+
+.note { font-size: 12px; color: var(--dim); line-height: 1.5; }
+.hint { font-size: 11px; color: var(--dim); opacity: .75; }
+
+.status {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  padding: 13px 15px;
+  font-size: 13px;
+}
+.status i { width: 8px; height: 8px; border-radius: 50%; flex: none; font-style: normal; }
+.status.on  i { background: var(--ok);   box-shadow: 0 0 9px var(--ok); }
+.status.off i { background: var(--stop); box-shadow: 0 0 9px var(--stop); }
+
+/* ─── Messages ──────────────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px);
+  transform: translate(-50%, 130%);
+  z-index: 60;
+  max-width: min(420px, calc(100vw - 36px));
+  background: var(--raised);
+  border: 1px solid var(--edge-lit);
+  border-radius: var(--r-sm);
+  padding: 13px 17px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  transition: transform .3s cubic-bezier(.3,.9,.3,1);
+  box-shadow: 0 18px 40px -18px #000;
+}
+.toast.show { transform: translate(-50%, 0); }
+.toast.bad  { border-color: var(--stop); }
+.toast.good { border-color: var(--drop); }
+
+.hidden { display: none !important; }
+
+:focus-visible { outline: 2px solid var(--drop-lit); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <header class="top">
+    <div class="wordmark"><i></i>MEMEDROP</div>
+    <button class="who" id="whoBtn" aria-label="Ouvrir les réglages">
+      <span class="pic" id="whoPic">?</span>
+      <span id="whoName">Qui es-tu ?</span>
+    </button>
+  </header>
+
+  <section class="stage">
+    <div class="stage-head">
+      <span class="eyebrow">Sur leur écran</span>
+      <button class="mini quiet hidden" id="clearBtn">Changer</button>
+    </div>
+
+    <div class="monitor" id="monitor">
+      <div class="empty" id="empty">
+        <b>Écran vide</b>
+        Choisis une photo ou une vidéo, elle apparaîtra ici comme chez eux.
+      </div>
+
+      <div class="landed hidden" id="landed">
+        <div class="landed-media" id="media"></div>
+        <div class="badge">
+          <span class="pic" id="badgePic">?</span>
+          <div>
+            <div class="who-name" id="badgeName">Toi</div>
+            <div class="who-said" id="badgeSaid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="stand"></div>
+  </section>
+
+  <div>
+    <input class="field" id="caption" maxlength="140" placeholder="Une légende ? (facultatif)">
+    <div class="count"><span id="captionCount">0</span>/140</div>
+  </div>
+
+  <div class="sources">
+    <button class="source" id="btnGallery">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 3-2 4 4"/></svg>
+      Galerie
+    </button>
+    <button class="source" id="btnPhoto">
+      <svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Photo
+    </button>
+    <button class="source" id="btnVideo">
+      <svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 11 6-3.5v9L15 13z"/></svg>
+      Filmer
+    </button>
+  </div>
+
+  <button class="send" id="sendBtn" disabled>ENVOYER</button>
+
+  <section class="favs hidden" id="favs">
+    <div class="favs-head">
+      <span class="eyebrow">Favoris</span>
+      <span class="hint">Appui long pour retirer</span>
+    </div>
+    <div class="fav-strip" id="favStrip"></div>
+  </section>
+
+</div>
+
+<!-- Entrées fichier, invisibles -->
+<input type="file" id="fileGallery" accept="image/*,video/*" class="hidden">
+<input type="file" id="filePhoto" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="fileVideo" accept="video/*" capture="environment" class="hidden">
+<input type="file" id="fileAvatar" accept="image/*" class="hidden">
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="sheet" id="sheet" role="dialog" aria-label="Réglages">
+  <div class="grip"></div>
+
+  <div class="block">
+    <span class="eyebrow">Ton prénom</span>
+    <input class="field" id="nameInput" maxlength="32" placeholder="Ex : Manon">
+    <p class="note" style="margin-top:9px">C'est ce qui s'affiche sous ton mème, sur leur écran.</p>
+  </div>
+
+  <div class="block">
+    <span class="eyebrow">Ta photo</span>
+    <div class="row">
+      <div class="avatar-big" id="avatarBig">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+      </div>
+      <div class="stack">
+        <button class="mini accent" id="avatarBtn">Choisir une photo</button>
+        <button class="mini quiet hidden" id="avatarClear">Retirer</button>
+      </div>
+    </div>
+    <p class="note" style="margin-top:13px">
+      Discord n'accepte qu'une adresse web pour la photo, jamais un fichier.
+      La tienne est donc envoyée une fois dans le salon pour obtenir son adresse.
+    </p>
+  </div>
+
+  <div class="block">
+    <span class="eyebrow">Connexion</span>
+    <div class="status" id="relayStatus"><i></i><span>Vérification…</span></div>
+  </div>
+
+  <button class="mini" id="closeSheet" style="width:100%">Fermer</button>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+   MemeDrop — application web
+
+   Elle ne parle jamais a Discord directement : tout passe par le relais
+   Cloudflare, qui garde l'adresse du salon cote serveur.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* REMPLACE cette ligne par l'adresse de ton relais Cloudflare.
+   Elle ressemble a : https://memedrop-relais.tonpseudo.workers.dev */
+const RELAY = 'https://steep-union-7d5c.azadtanz9.workers.dev';
+
+const MAX_BYTES = 9 * 1024 * 1024;
+
+const $ = (id) => document.getElementById(id);
+const state = { file: null, url: null, name: '', avatarData: '', avatarUrl: '', favs: [] };
+
+/* ── Stockage ─────────────────────────────────────────────────────────── */
+
+const DB = {
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('memedrop', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('favs', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async all() {
+    const db = await this.open();
+    return new Promise((res) => {
+      const r = db.transaction('favs').objectStore('favs').getAll();
+      r.onsuccess = () => res(r.result || []);
+      r.onerror = () => res([]);
+    });
+  },
+  async add(blob, type) {
+    const db = await this.open();
+    db.transaction('favs', 'readwrite').objectStore('favs')
+      .put({ id: Date.now(), blob, type });
+  },
+  async remove(id) {
+    const db = await this.open();
+    db.transaction('favs', 'readwrite').objectStore('favs').delete(id);
+  },
+};
+
+const save = (k, v) => localStorage.setItem('md_' + k, v);
+const load = (k) => localStorage.getItem('md_' + k) || '';
+
+/* ── Affichage ────────────────────────────────────────────────────────── */
+
+function initial(name) {
+  return name ? name.trim().charAt(0).toUpperCase() : '?';
+}
+
+function paintIdentity() {
+  const name = state.name || '';
+  $('whoName').textContent = name || 'Qui es-tu ?';
+  $('badgeName').textContent = name || 'Toi';
+
+  for (const el of [$('whoPic'), $('badgePic')]) {
+    if (state.avatarData) {
+      el.style.backgroundImage = `url(${state.avatarData})`;
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+      el.textContent = '';
+    } else {
+      el.style.backgroundImage = '';
+      el.textContent = initial(name);
+    }
+  }
+
+  $('nameInput').value = name;
+  const big = $('avatarBig');
+  if (state.avatarData) {
+    big.style.backgroundImage = `url(${state.avatarData})`;
+    big.style.backgroundSize = 'cover';
+    big.style.backgroundPosition = 'center';
+    big.innerHTML = '';
+    $('avatarClear').classList.remove('hidden');
+  } else {
+    big.style.backgroundImage = '';
+    $('avatarClear').classList.add('hidden');
+  }
+}
+
+function paintMedia() {
+  const has = !!state.file;
+  $('empty').classList.toggle('hidden', has);
+  $('landed').classList.toggle('hidden', !has);
+  $('monitor').classList.toggle('lit', has);
+  $('clearBtn').classList.toggle('hidden', !has);
+  $('sendBtn').disabled = !has;
+
+  if (!has) { $('media').innerHTML = ''; return; }
+
+  const isVideo = state.file.type.startsWith('video/');
+  $('media').innerHTML = isVideo
+    ? `<video src="${state.url}" muted playsinline autoplay loop></video>`
+    : `<img src="${state.url}" alt="">`;
+
+  const landed = $('landed');
+  landed.classList.remove('falling');
+  void landed.offsetWidth;          // force le redemarrage de l'animation
+  landed.classList.add('falling');
+}
+
+function paintCaption() {
+  const text = $('caption').value;
+  $('captionCount').textContent = text.length;
+  $('badgeSaid').textContent = text.trim();
+}
+
+async function paintFavs() {
+  state.favs = await DB.all();
+  const strip = $('favStrip');
+  $('favs').classList.toggle('hidden', state.favs.length === 0);
+  strip.innerHTML = '';
+
+  for (const fav of state.favs.slice().reverse()) {
+    const url = URL.createObjectURL(fav.blob);
+    const b = document.createElement('button');
+    b.className = 'fav';
+    b.innerHTML = fav.type.startsWith('video/')
+      ? `<span class="kind"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 11 6-3.5v9L15 13z"/></svg></span>`
+      : `<img src="${url}" alt="">`;
+
+    b.onclick = () => choose(new File([fav.blob], 'favori', { type: fav.type }));
+    let timer;
+    const start = () => { timer = setTimeout(async () => {
+      await DB.remove(fav.id); paintFavs(); toast('Favori retiré');
+    }, 550); };
+    const stop = () => clearTimeout(timer);
+    b.addEventListener('pointerdown', start);
+    b.addEventListener('pointerup', stop);
+    b.addEventListener('pointerleave', stop);
+
+    strip.appendChild(b);
+  }
+}
+
+let toastTimer;
+function toast(message, kind = 'good') {
+  const el = $('toast');
+  el.textContent = message;
+  el.className = `toast show ${kind}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), kind === 'bad' ? 6000 : 2600);
+}
+
+/* ── Actions ──────────────────────────────────────────────────────────── */
+
+function choose(file) {
+  if (!file) return;
+  if (file.size > MAX_BYTES) {
+    const mo = (file.size / 1048576).toFixed(1);
+    toast(`Trop lourd : ${mo} Mo. La limite est de 9 Mo — prends une vidéo plus courte.`, 'bad');
+    return;
+  }
+  if (state.url) URL.revokeObjectURL(state.url);
+  state.file = file;
+  state.url = URL.createObjectURL(file);
+  paintMedia();
+}
+
+function clearMedia() {
+  if (state.url) URL.revokeObjectURL(state.url);
+  state.file = null;
+  state.url = null;
+  paintMedia();
+}
+
+async function post(file, payload, wait = false) {
+  if (!RELAY.startsWith('http')) {
+    throw new Error("L'adresse du relais n'est pas renseignée dans index.html.");
+  }
+  const form = new FormData();
+  form.append('payload_json', JSON.stringify(payload));
+  form.append('files[0]', file, file.name || 'meme');
+
+  const res = await fetch(RELAY + (wait ? '?wait=true' : ''), {
+    method: 'POST',
+    body: form,
+  });
+
+  if (res.status === 413) throw new Error('Fichier trop lourd pour Discord.');
+  if (res.status === 429) throw new Error("Trop d'envois d'affilée. Attends quelques secondes.");
+  if (!res.ok) throw new Error(`Le relais a répondu ${res.status}.`);
+  return res.json().catch(() => ({}));
+}
+
+async function send() {
+  if (!state.file) return;
+  if (!state.name) { openSheet(); toast('Mets ton prénom d\'abord.', 'bad'); return; }
+
+  const btn = $('sendBtn');
+  btn.disabled = true;
+  btn.textContent = 'ENVOI…';
+
+  try {
+    const payload = {
+      username: state.name,
+      content: $('caption').value.trim(),
+      allowed_mentions: { parse: [] },
+    };
+    if (state.avatarUrl) payload.avatar_url = state.avatarUrl;
+
+    await post(state.file, payload);
+
+    const monitor = $('monitor');
+    monitor.classList.add('flashing');
+    setTimeout(() => monitor.classList.remove('flashing'), 780);
+
+    clearMedia();
+    $('caption').value = '';
+    paintCaption();
+    toast('Envoyé sur leur écran');
+  } catch (e) {
+    toast(e.message || 'Envoi impossible.', 'bad');
+  } finally {
+    btn.textContent = 'ENVOYER';
+    btn.disabled = !state.file;
+  }
+}
+
+/** Réduit l'image puis l'envoie une fois pour obtenir son adresse. */
+async function setAvatar(file) {
+  const bitmap = await createImageBitmap(file);
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const scale = Math.max(size / bitmap.width, size / bitmap.height);
+  const w = bitmap.width * scale, h = bitmap.height * scale;
+  ctx.drawImage(bitmap, (size - w) / 2, (size - h) / 2, w, h);
+
+  const dataUrl = canvas.toDataURL('image/png');
+  state.avatarData = dataUrl;
+  save('avatarData', dataUrl);
+  paintIdentity();
+
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  const json = await post(new File([blob], 'avatar.png', { type: 'image/png' }), {
+    username: 'MemeDrop',
+    content: 'Photo de profil',
+  }, true);
+
+  const url = json?.attachments?.[0]?.url;
+  if (!url) throw new Error("Discord n'a pas renvoyé l'adresse de l'image.");
+  state.avatarUrl = url;
+  save('avatarUrl', url);
+}
+
+/* ── Panneau ──────────────────────────────────────────────────────────── */
+
+function openSheet() {
+  $('sheet').classList.add('open');
+  $('scrim').classList.add('open');
+  checkRelay();
+}
+function closeSheet() {
+  $('sheet').classList.remove('open');
+  $('scrim').classList.remove('open');
+}
+
+function checkRelay() {
+  const el = $('relayStatus');
+  const ok = RELAY.startsWith('http');
+  el.className = `status ${ok ? 'on' : 'off'}`;
+  el.querySelector('span').textContent = ok
+    ? 'Relais configuré'
+    : "Relais absent — voir la ligne RELAY dans index.html";
+}
+
+/* ── Partage depuis une autre application ─────────────────────────────── */
+
+async function pickUpShared() {
+  if (!new URLSearchParams(location.search).has('partage')) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const cache = await caches.open('memedrop-v1');
+    const res = await cache.match('./__partage');
+    if (!res) return;
+    const blob = await res.blob();
+    choose(new File([blob], 'partage', { type: blob.type }));
+
+    const textRes = await cache.match('./__partage-texte');
+    if (textRes) {
+      const text = (await textRes.text()).trim();
+      if (text && !text.startsWith('http')) {
+        $('caption').value = text.slice(0, 140);
+        paintCaption();
+      }
+    }
+    await cache.delete('./__partage');
+    await cache.delete('./__partage-texte');
+  } catch (e) { /* pas de partage en attente */ }
+}
+
+/* ── Branchements ─────────────────────────────────────────────────────── */
+
+$('btnGallery').onclick = () => $('fileGallery').click();
+$('btnPhoto').onclick   = () => $('filePhoto').click();
+$('btnVideo').onclick   = () => $('fileVideo').click();
+$('clearBtn').onclick   = clearMedia;
+$('sendBtn').onclick    = send;
+
+for (const id of ['fileGallery', 'filePhoto', 'fileVideo']) {
+  $(id).onchange = (e) => { choose(e.target.files[0]); e.target.value = ''; };
+}
+
+$('caption').oninput = paintCaption;
+
+$('whoBtn').onclick    = openSheet;
+$('scrim').onclick     = closeSheet;
+$('closeSheet').onclick = closeSheet;
+
+$('nameInput').oninput = (e) => {
+  state.name = e.target.value.trim();
+  save('name', state.name);
+  paintIdentity();
+};
+
+$('avatarBtn').onclick = () => $('fileAvatar').click();
+$('fileAvatar').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const btn = $('avatarBtn');
+  btn.textContent = 'Envoi…';
+  btn.disabled = true;
+  try {
+    await setAvatar(file);
+    toast('Photo enregistrée');
+  } catch (err) {
+    toast(err.message || 'Photo impossible à enregistrer.', 'bad');
+  } finally {
+    btn.textContent = 'Choisir une photo';
+    btn.disabled = false;
+  }
+};
+
+$('avatarClear').onclick = () => {
+  state.avatarData = '';
+  state.avatarUrl = '';
+  save('avatarData', '');
+  save('avatarUrl', '');
+  paintIdentity();
+};
+
+/* Ajouter le mème courant aux favoris : appui long sur l'écran */
+let holdTimer;
+$('monitor').addEventListener('pointerdown', () => {
+  if (!state.file) return;
+  holdTimer = setTimeout(async () => {
+    await DB.add(state.file, state.file.type);
+    paintFavs();
+    toast('Ajouté aux favoris');
+  }, 600);
+});
+for (const ev of ['pointerup', 'pointerleave']) {
+  $('monitor').addEventListener(ev, () => clearTimeout(holdTimer));
+}
+
+/* ── Démarrage ────────────────────────────────────────────────────────── */
+
+state.name = load('name');
+state.avatarData = load('avatarData');
+state.avatarUrl = load('avatarUrl');
+
+paintIdentity();
+paintCaption();
+paintMedia();
+paintFavs();
+pickUpShared();
+
+if (!state.name) setTimeout(openSheet, 550);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
